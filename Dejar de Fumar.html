@@ -1,0 +1,791 @@
+<!--
+  RESPIRA — App para dejar de fumar
+  Contador en vivo + recuperación de la salud minuto a minuto.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Respira · Dejar de fumar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#0b1620;
+    --bg-2:#0f1f2b;
+    --air:#5eead4;        /* oxígeno / aire limpio */
+    --air-soft:#2dd4bf;
+    --sky:#38bdf8;
+    --ember:#fb923c;      /* lo que dejas atrás, usado con cuentagotas */
+    --ink:#e9f3f4;
+    --muted:#7f97a5;
+    --line:rgba(94,234,212,.14);
+    --card:rgba(255,255,255,.035);
+    --good:#5eead4;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1200px 700px at 50% -10%, rgba(56,189,248,.10), transparent 60%),
+      radial-gradient(900px 600px at 80% 110%, rgba(94,234,212,.08), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Space Grotesk",-apple-system,system-ui,sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+  .wrap{max-width:720px;margin:0 auto;padding:28px 20px 64px}
+
+  /* ---------- cabecera ---------- */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}
+  .brand .dot{
+    width:11px;height:11px;border-radius:50%;
+    background:var(--air);box-shadow:0 0 16px var(--air);
+    animation:pulse 4.2s ease-in-out infinite;
+  }
+  .brand small{display:block;color:var(--muted);font-weight:400;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+  .ghost{
+    background:transparent;border:1px solid var(--line);color:var(--muted);
+    font-family:inherit;font-size:12px;padding:7px 12px;border-radius:999px;cursor:pointer;
+    transition:.2s;
+  }
+  .ghost:hover{color:var(--ink);border-color:var(--air-soft)}
+
+  /* ---------- setup ---------- */
+  .hero-serif{
+    font-family:"Fraunces",Georgia,serif;font-weight:400;
+    font-size:clamp(28px,7vw,44px);line-height:1.08;margin:18px 0 6px;
+  }
+  .hero-serif em{font-style:italic;color:var(--air)}
+  .lede{color:var(--muted);max-width:46ch;margin:0 0 26px}
+
+  .panel{
+    background:var(--card);border:1px solid var(--line);border-radius:20px;
+    padding:22px;backdrop-filter:blur(6px);
+  }
+  .field{margin-bottom:16px}
+  .field:last-child{margin-bottom:0}
+  label{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+  input,textarea{
+    width:100%;background:var(--bg-2);border:1px solid var(--line);color:var(--ink);
+    font-family:inherit;font-size:16px;padding:13px 14px;border-radius:12px;outline:none;transition:.2s;
+  }
+  textarea{resize:vertical;line-height:1.45;min-height:54px}
+  input:focus,textarea:focus{border-color:var(--air-soft);box-shadow:0 0 0 3px rgba(94,234,212,.12)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:480px){.row{grid-template-columns:1fr}}
+  .cta{
+    width:100%;margin-top:22px;border:none;cursor:pointer;
+    font-family:inherit;font-weight:700;font-size:16px;letter-spacing:.02em;
+    padding:15px;border-radius:14px;color:#04211c;
+    background:linear-gradient(180deg,var(--air),var(--air-soft));
+    box-shadow:0 10px 30px -10px rgba(94,234,212,.5);transition:.2s;
+  }
+  .cta:hover{transform:translateY(-1px);box-shadow:0 16px 34px -10px rgba(94,234,212,.6)}
+  .cta:active{transform:translateY(0)}
+
+  /* ---------- próximo hito ---------- */
+  .next{
+    position:relative;margin-top:18px;border-radius:18px;padding:18px 18px 16px;
+    background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(94,234,212,.07));
+    border:1px solid rgba(94,234,212,.32);overflow:hidden;
+  }
+  .next .lab{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--air);margin-bottom:9px;display:flex;align-items:center;gap:8px}
+  .next .lab .pip{width:7px;height:7px;border-radius:50%;background:var(--air);box-shadow:0 0 10px var(--air);animation:pulse 4.2s ease-in-out infinite}
+  .next .nwhen{font-family:"Fraunces",serif;font-weight:600;font-size:21px;line-height:1.15}
+  .next .ndesc{color:var(--muted);font-size:13.5px;margin-top:5px}
+  .next .ncount{
+    font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--ink);
+    margin-top:12px;display:flex;align-items:baseline;gap:7px;font-variant-numeric:tabular-nums;
+  }
+  .next .ncount b{color:var(--air);font-size:18px}
+  .next .nbar{height:6px;border-radius:999px;background:rgba(255,255,255,.08);margin-top:11px;overflow:hidden}
+  .next .nbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--sky),var(--air));transition:width .6s ease}
+
+  /* etiqueta de hito clave (primeros días) */
+  .tag{
+    margin-left:8px;font-family:"Space Grotesk";font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--ember);border:1px solid rgba(251,146,60,.45);border-radius:999px;padding:2px 7px;vertical-align:middle;
+  }
+  .subhead{font-family:"Space Grotesk";font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:8px 0 12px}
+
+  /* ---------- limpieza de los pulmones ---------- */
+  .lung{
+    position:relative;margin-top:14px;border-radius:18px;padding:18px;overflow:hidden;
+    background:linear-gradient(135deg,rgba(94,234,212,.12),rgba(56,189,248,.06));
+    border:1px solid rgba(94,234,212,.3);
+  }
+  .lung .lab{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--air);margin-bottom:14px}
+  .lungrow{display:flex;align-items:center;gap:20px}
+  .ring{width:118px;height:118px;flex:none;transform:rotate(-90deg)}
+  .ring-bg{fill:none;stroke:rgba(255,255,255,.08);stroke-width:9}
+  .ring-fg{fill:none;stroke:url(#lungGrad);stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+  .lungtxt{flex:1;min-width:0}
+  .lungpct{font-family:"Space Grotesk";font-weight:700;font-size:clamp(32px,9vw,42px);line-height:1;color:var(--air);font-variant-numeric:tabular-nums}
+  .lungstage{color:var(--ink);font-size:14px;margin-top:8px;line-height:1.35}
+  .lungdetail{
+    color:var(--ink);font-size:13.5px;line-height:1.5;margin-top:16px;
+    padding:13px 15px;border-radius:12px;background:rgba(94,234,212,.06);
+    border:1px solid var(--line);transition:opacity .4s;
+  }
+  .lungnote{color:var(--muted);font-size:12.5px;margin-top:14px;line-height:1.45}
+
+  /* ---------- día de la libertad de la nicotina ---------- */
+  .freedom{
+    position:relative;margin-top:14px;border-radius:18px;padding:18px;overflow:hidden;
+    background:linear-gradient(135deg,rgba(251,146,60,.14),rgba(94,234,212,.06));
+    border:1px solid rgba(251,146,60,.4);
+  }
+  .freedom .lab{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ember);margin-bottom:9px}
+  .freedom .ftop{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .freedom .ftitle{font-family:"Fraunces",serif;font-weight:600;font-size:20px;line-height:1.15}
+  .freedom .fdate{font-family:"JetBrains Mono";font-size:13px;color:var(--air);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .freedom .fcount{font-family:"JetBrains Mono";font-size:13px;color:var(--ink);margin-top:11px}
+  .freedom .fcount b{color:var(--ember);font-size:18px}
+  .freedom .fnote{color:var(--muted);font-size:12.5px;margin-top:8px;line-height:1.45}
+  .freedom.reached{border-color:rgba(94,234,212,.5);background:linear-gradient(135deg,rgba(94,234,212,.16),rgba(56,189,248,.06))}
+  .freedom .fbar{height:6px;border-radius:999px;background:rgba(255,255,255,.08);margin-top:12px;overflow:hidden}
+  .freedom .fbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--ember),var(--air));transition:width .6s ease}
+
+  /* ---------- antojos ---------- */
+  .craving{
+    margin-top:14px;border:1px solid var(--line);border-radius:18px;padding:18px;
+    background:var(--card);text-align:center;
+  }
+  .craving p{margin:0 0 14px;color:var(--muted);font-size:13.5px;line-height:1.45}
+  .craving .cbtn{
+    border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:15px;letter-spacing:.01em;
+    padding:14px 22px;border-radius:14px;color:#04211c;width:100%;
+    background:linear-gradient(180deg,var(--air),var(--air-soft));
+    box-shadow:0 10px 26px -12px rgba(94,234,212,.55);transition:transform .12s;
+  }
+  .craving .cbtn:active{transform:scale(.97)}
+  .craving .cbtn.flash{animation:flash .5s ease}
+  .craving .ctally{display:flex;justify-content:center;gap:26px;margin-top:16px}
+  .craving .ctally div{display:flex;flex-direction:column}
+  .craving .ctally b{font-family:"Space Grotesk";font-size:26px;font-weight:700;color:var(--air);font-variant-numeric:tabular-nums}
+  .craving .ctally span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+  .craving .clast{margin-top:12px;font-size:12px;color:var(--muted);min-height:1em}
+  .craving .cundo{background:none;border:none;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;font-family:inherit;margin-top:4px;padding:4px}
+  .craving .cundo:hover{color:var(--ink)}
+  @keyframes flash{0%{box-shadow:0 0 0 0 rgba(94,234,212,.5)}100%{box-shadow:0 0 0 26px rgba(94,234,212,0)}}
+
+  /* recordatorio del motivo */
+  .why{
+    margin-top:14px;border:1px solid var(--line);border-left:3px solid var(--ember);
+    background:linear-gradient(90deg,rgba(251,146,60,.06),transparent);
+    border-radius:0 14px 14px 0;padding:14px 16px;
+  }
+  .why .wl{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ember);margin-bottom:6px}
+  .why .wt{font-family:"Fraunces",serif;font-style:italic;font-size:18px;line-height:1.4}
+
+  /* botón secundario de respirar dentro de antojos */
+  .cbtn.breathe{
+    margin-top:11px;background:transparent;color:var(--air);
+    border:1px solid var(--air-soft);box-shadow:none;font-weight:500;
+  }
+  .cbtn.breathe:active{transform:scale(.97)}
+
+  /* overlay de respiración guiada */
+  .bx{
+    position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(8,18,26,.92);backdrop-filter:blur(8px);padding:24px;text-align:center;
+  }
+  .bx.on{display:flex}
+  .bxcircle{
+    width:200px;height:200px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle,rgba(94,234,212,.28),rgba(56,189,248,.08) 60%,transparent 72%);
+    border:1px solid rgba(94,234,212,.4);
+    transition:transform 4s ease-in-out;transform:scale(.6);
+    font-family:"JetBrains Mono";font-size:34px;color:var(--ink);font-weight:700;
+  }
+  .bxphase{font-family:"Fraunces",serif;font-size:28px;margin-top:30px;min-height:1.2em}
+  .bxsub{color:var(--muted);font-size:14px;margin-top:8px}
+  .bxclose{
+    margin-top:34px;background:transparent;border:1px solid var(--line);color:var(--muted);
+    font-family:inherit;font-size:14px;padding:11px 22px;border-radius:999px;cursor:pointer;transition:.2s;
+  }
+  .bxclose:hover{color:var(--ink);border-color:var(--air-soft)}
+
+  /* ---------- contador respira ---------- */
+  .breath{position:relative;text-align:center;padding:30px 0 14px;margin-top:8px}
+  .halo{
+    position:absolute;inset:0;margin:auto;width:280px;height:280px;border-radius:50%;
+    background:radial-gradient(circle,rgba(94,234,212,.22),rgba(56,189,248,.06) 55%,transparent 70%);
+    animation:breathe 5.4s ease-in-out infinite;pointer-events:none;
+  }
+  .eyebrow{position:relative;color:var(--air);font-size:12px;letter-spacing:.22em;text-transform:uppercase;margin-bottom:12px}
+  .clock{
+    position:relative;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;
+    font-family:"JetBrains Mono",monospace;
+  }
+  .unit{min-width:62px}
+  .unit b{display:block;font-size:clamp(30px,9vw,46px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+  .unit span{display:block;font-family:"Space Grotesk";font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+  .sep{font-size:clamp(26px,8vw,40px);color:var(--line);align-self:flex-start;line-height:1}
+
+  /* ---------- stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0 8px}
+  @media(max-width:520px){.stats{grid-template-columns:1fr;gap:10px}}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .stat .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .stat .v{font-size:clamp(22px,5vw,28px);font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px}
+  .stat .v.money{color:var(--air)}
+  .stat .v.ember{color:var(--ember)}
+  .stat .sub{font-size:12px;color:var(--muted);margin-top:2px}
+
+  /* ---------- mensaje motivador ---------- */
+  .motiv{
+    margin:22px 0 4px;border:1px solid var(--line);border-left:3px solid var(--air);
+    background:linear-gradient(90deg,rgba(94,234,212,.06),transparent);
+    border-radius:0 14px 14px 0;padding:16px 18px;
+    font-family:"Fraunces",serif;font-style:italic;font-size:18px;line-height:1.4;
+    transition:opacity .5s;
+  }
+
+  /* ---------- hitos ---------- */
+  .sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:34px 0 14px}
+  .sec-h h2{font-family:"Fraunces",serif;font-weight:600;font-size:22px;margin:0}
+  .sec-h .count{font-size:12px;color:var(--muted);letter-spacing:.04em}
+
+  .mile{
+    border:1px solid var(--line);border-radius:16px;padding:15px 16px;margin-bottom:11px;
+    background:var(--card);transition:.3s;position:relative;overflow:hidden;
+  }
+  .mile.done{border-color:rgba(94,234,212,.4)}
+  .mile.done::before{
+    content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(94,234,212,.07),transparent 60%);pointer-events:none;
+  }
+  .mile .head{display:flex;align-items:center;gap:10px;position:relative}
+  .badge{
+    flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+    border:1.5px solid var(--muted);color:var(--muted);font-size:12px;font-weight:700;transition:.3s;
+  }
+  .mile.done .badge{background:var(--air);border-color:var(--air);color:#04211c}
+  .mile .when{font-weight:700;font-size:14px}
+  .mile.done .when{color:var(--air)}
+  .mile .pct{margin-left:auto;font-family:"JetBrains Mono";font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .mile .desc{color:var(--muted);font-size:13.5px;margin-top:8px;position:relative}
+  .bar{height:5px;border-radius:999px;background:rgba(255,255,255,.06);margin-top:11px;overflow:hidden;position:relative}
+  .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--sky),var(--air));transition:width .6s ease}
+
+  .foot{margin-top:30px;text-align:center;color:var(--muted);font-size:12px;line-height:1.6}
+  .foot b{color:var(--ink);font-weight:500}
+
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}
+  @keyframes breathe{0%,100%{transform:scale(.92);opacity:.7}50%{transform:scale(1.06);opacity:1}}
+  @media(prefers-reduced-motion:reduce){
+    .halo,.brand .dot{animation:none}
+    .bar i,.motiv{transition:none}
+  }
+  .hidden{display:none!important}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <span class="dot"></span>
+      <div>Respira<small>tu vuelta al aire limpio</small></div>
+    </div>
+    <button class="ghost hidden" id="editBtn">Ajustes</button>
+  </div>
+
+  <!-- ============ SETUP ============ -->
+  <section id="setup">
+    <h1 class="hero-serif">Cada minuto sin fumar, tu cuerpo <em>se repara</em>.</h1>
+    <p class="lede">Cuéntame lo básico y monto tu contador en vivo: lo que llevas sin fumar, lo que ahorras y lo que tu salud va recuperando, hito a hito.</p>
+
+    <div class="panel">
+      <div class="field">
+        <label for="quit">¿Cuándo fumaste por última vez?</label>
+        <input type="datetime-local" id="quit">
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="perday">Cigarrillos al día</label>
+          <input type="number" id="perday" min="1" max="100" value="20" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label for="perpack">Cigarrillos por cajetilla</label>
+          <input type="number" id="perpack" min="1" max="40" value="20" inputmode="numeric">
+        </div>
+      </div>
+      <div class="field">
+        <label for="price">Precio de la cajetilla (€)</label>
+        <input type="number" id="price" min="0" step="0.10" value="5.50" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="why">¿Por qué lo dejas? · te lo recordaré cuando flaquees</label>
+        <textarea id="why" rows="2" placeholder="Por mi salud, por mi familia, por dejar de depender de algo…"></textarea>
+      </div>
+      <button class="cta" id="startBtn">Empezar a contar</button>
+    </div>
+  </section>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section id="dash" class="hidden">
+    <div class="breath">
+      <div class="halo"></div>
+      <div class="eyebrow">Tiempo sin fumar</div>
+      <div class="clock" id="clock"></div>
+    </div>
+
+    <div class="next" id="next">
+      <div class="lab"><span class="pip"></span> Próximo hito</div>
+      <div class="nwhen" id="nwhen">—</div>
+      <div class="ndesc" id="ndesc"></div>
+      <div class="ncount" id="ncount"></div>
+      <div class="nbar"><i id="nfill" style="width:0%"></i></div>
+    </div>
+
+    <div class="lung">
+      <div class="lab">🫁 Limpieza de tus pulmones</div>
+      <div class="lungrow">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="lungGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#38bdf8"/>
+              <stop offset="1" stop-color="#5eead4"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+          <circle class="ring-fg" id="lungArc" cx="60" cy="60" r="52"></circle>
+        </svg>
+        <div class="lungtxt">
+          <div class="lungpct" id="lungPct">0%</div>
+          <div class="lungstage" id="lungStage"></div>
+        </div>
+      </div>
+      <div class="lungdetail" id="lungDetail"></div>
+      <div class="lungnote">Estimación de cuánto se han limpiado y recuperado tus pulmones a medida que los cilios vuelven a barrer el alquitrán. La limpieza casi completa llega en torno al año.</div>
+    </div>
+
+    <div class="freedom" id="freedom">
+      <div class="lab">🎯 Día de la libertad de la nicotina</div>
+      <div class="ftop">
+        <div class="ftitle" id="ftitle">—</div>
+        <div class="fdate" id="fdate"></div>
+      </div>
+      <div class="fcount" id="fcount"></div>
+      <div class="fbar"><i id="ffill" style="width:0%"></i></div>
+      <div class="fnote" id="fnote"></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="k">No fumados</div>
+        <div class="v ember" id="cigs">0</div>
+        <div class="sub">cigarrillos evitados</div>
+      </div>
+      <div class="stat">
+        <div class="k">Ahorrado</div>
+        <div class="v money" id="money">0 €</div>
+        <div class="sub">de vuelta en tu bolsillo</div>
+      </div>
+      <div class="stat">
+        <div class="k">Vida ganada</div>
+        <div class="v" id="life">0 min</div>
+        <div class="sub">estimación aproximada</div>
+      </div>
+    </div>
+
+    <div class="motiv" id="motiv">Lo más difícil ya lo estás haciendo: empezar.</div>
+
+    <div class="why hidden" id="whyCard">
+      <div class="wl">Tu motivo</div>
+      <div class="wt" id="whyText"></div>
+    </div>
+
+    <div class="craving">
+      <p>¿Te ha entrado un antojo? No lo has fumado. Eso es una victoria: regístrala.</p>
+      <button class="cbtn" id="cbtn">He resistido un antojo ✊</button>
+      <button class="cbtn breathe" id="breatheBtn">Respira conmigo · 1 min 🌬️</button>
+      <div class="ctally">
+        <div><b id="ctoday">0</b><span>hoy</span></div>
+        <div><b id="ctotal">0</b><span>en total</span></div>
+      </div>
+      <div class="clast" id="clast"></div>
+      <button class="cundo hidden" id="cundo">Deshacer el último</button>
+    </div>
+
+    <div class="sec-h">
+      <h2>Tu salud, recuperándose</h2>
+      <span class="count" id="mcount"></span>
+    </div>
+    <div class="subhead">Los marcados son los primeros días · es donde más cuenta aguantar</div>
+    <div id="miles"></div>
+
+    <p class="foot">
+      Los tiempos de recuperación se basan en datos generales de salud (OMS / sociedades médicas) y son orientativos.<br>
+      ¿Una recaída? No pasa nada. Pulsa <b>Ajustes → reiniciar</b> y sigues. Lo que cuenta es volver a empezar.
+    </p>
+  </section>
+</div>
+
+<!-- overlay de respiración guiada -->
+<div class="bx" id="bx">
+  <div class="bxcircle" id="bxCircle"></div>
+  <div class="bxphase" id="bxPhase">Prepárate…</div>
+  <div class="bxsub" id="bxSub">Sigue el círculo. Deja que el antojo pase.</div>
+  <button class="bxclose" id="bxClose">Ya estoy mejor</button>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const KEY = 'respira_profile';
+
+// Día en que la dependencia FÍSICA de la nicotina se considera superada.
+// La nicotina sale del cuerpo en ~72h; la abstinencia física aguda remite
+// en torno a las 2 semanas (puede asentarse del todo hacia el mes).
+const NICOTINE_FREE_DAYS = 14;
+
+// Hitos de recuperación: [segundos, etiqueta, descripción, esClave]
+// Los primeros días llevan muchísimo detalle: es cuando más cuesta.
+const MILES = [
+  [20*60,        '20 minutos',  'Tu frecuencia cardíaca y tu tensión arterial empiezan a bajar. Tu cuerpo ya nota la diferencia.', true],
+  [1*3600,       '1 hora',      'El pulso y la tensión siguen estabilizándose. La primera hora ya está hecha.', true],
+  [2*3600,       '2 horas',     'La nicotina empieza a salir de tu sangre. Si notas ansia o inquietud, es tu cuerpo limpiándose: dura poco.', true],
+  [4*3600,       '4 horas',     'El nivel de nicotina sigue cayendo. Un antojo dura 3-5 minutos: respira y se pasa.', true],
+  [6*3600,       '6 horas',     'Tu corazón late más lento y con menos esfuerzo. Vas por buen camino.', true],
+  [8*3600,       '8 horas',     'El monóxido de carbono en sangre se ha reducido a la mitad y el oxígeno está subiendo.', true],
+  [12*3600,      '12 horas',    'El monóxido de carbono vuelve a la normalidad: tu sangre transporta oxígeno como debe.', true],
+  [18*3600,      '18 horas',    'Casi un día. Las ansias empiezan a espaciarse poco a poco.', true],
+  [24*3600,      '24 horas',    '¡Un día entero! Empieza a bajar tu riesgo de infarto. El primer día es de los más duros y ya lo has superado.', true],
+  [36*3600,      '36 horas',    'La nicotina casi ha desaparecido de tu cuerpo. La irritabilidad pasará en los próximos días.', true],
+  [48*3600,      '48 horas',    'Dos días: la nicotina ya está fuera. Las terminaciones nerviosas se regeneran y el olfato y el gusto mejoran.', true],
+  [60*3600,      '60 horas',    'Aguantando. Los síntomas de abstinencia están a punto de tocar techo… y a partir de ahí, cuesta abajo.', true],
+  [72*3600,      '72 horas',    '¡Tres días! Los bronquios se relajan, respiras mejor y tu capacidad pulmonar sube. El pico de abstinencia empieza a bajar.', true],
+  [4*86400,      '4 días',      'Los síntomas de abstinencia empiezan a aflojar. La parte química más dura ya está pasando.', true],
+  [5*86400,      '5 días',      'La mayoría de la nicotina y sus restos ya no están en tu cuerpo. Las ansias son más cortas y menos intensas.', true],
+  [7*86400,      '1 semana',    '¡La primera semana! Es el muro más difícil y lo has cruzado. A partir de aquí el riesgo de recaer baja muchísimo.', true],
+  [10*86400,     '10 días',     'Los antojos aparecen menos veces y duran menos. Empiezas a notar más energía.', true],
+  [12*86400,     '12 días',     'Mejora digestiva: el esfínter del esófago recupera tono, así que bajan el reflujo y el ardor de estómago.'],
+  [14*86400,     '2 semanas',   'Mejora la circulación y la función pulmonar; moverte y andar cuesta menos.'],
+  [21*86400,     '3 semanas',   'El hábito empieza a desdibujarse: muchas rutinas ya no te piden un cigarrillo.'],
+  [30*86400,     '1 mes',       'Disminuyen la tos y la sensación de ahogo. Respiras con más holgura.'],
+  [45*86400,     '6 semanas',   'Tu tránsito intestinal se reequilibra. Si al empezar notaste algo de estreñimiento, era pasajero: ya se normaliza.'],
+  [63*86400,     '9 semanas',   'Mejora intestinal de fondo: tu microbiota empieza a parecerse a la de quien no fuma, con mejor digestión y absorción de nutrientes.'],
+  [90*86400,     '3 meses',     'La función pulmonar puede mejorar de forma notable.'],
+  [270*86400,    '9 meses',     'Los cilios del pulmón se recuperan: menos infecciones y más energía.'],
+  [365*86400,    '1 año',       'Tu riesgo de enfermedad coronaria es la mitad que el de quien fuma.'],
+  [5*365*86400,  '5 años',      'El riesgo de ictus se reduce de forma importante.'],
+  [10*365*86400, '10 años',     'El riesgo de cáncer de pulmón cae alrededor de la mitad.'],
+  [15*365*86400, '15 años',     'Tu riesgo coronario iguala al de alguien que nunca ha fumado.'],
+];
+
+const MSGS = [
+  'Un antojo dura 3-5 minutos. Tú duras toda la vida.',
+  'Bebe agua, respira hondo, sal a andar: el ansia se va sola.',
+  'Lo más difícil ya lo estás haciendo: empezar.',
+  'Hoy no fumas. Mañana ya verás. Solo hoy.',
+  'Tu corazón ya late más tranquilo gracias a ti.',
+  'El primer día es el más duro. Si lo cruzas, puedes con todo.',
+  'No has dejado un cigarrillo: has ganado un montón de mañanas.',
+  'Cada hora que pasa, el aire entra un poco mejor.',
+  'Las ansias son olas: suben, rompen y bajan. No te ahogan.',
+  'El dinero que ves ahorrado antes se quemaba. Literalmente.',
+  'Si el ansia aprieta, mírala de frente: en 5 minutos no estará.',
+  'Tu yo de dentro de un año te está aplaudiendo.',
+  'No estás "aguantando sin fumar": estás recuperándote.',
+  'Respira hondo: ese aire es todo tuyo otra vez.',
+];
+
+let profile = null, timer = null, msgTimer = null, msgIdx = 0;
+
+// --- Persistencia ---
+// Primario: localStorage (funciona al abrir el archivo guardado en el móvil).
+// Fallback: window.storage (cuando se abre dentro de Claude). Y memoria si nada va.
+async function save(p){
+  const json = JSON.stringify(p);
+  try{ localStorage.setItem(KEY, json); }catch(e){}
+  try{ if(window.storage) await window.storage.set(KEY, json, false); }catch(e){}
+}
+async function loadStore(){
+  try{ const v = localStorage.getItem(KEY); if(v) return JSON.parse(v); }catch(e){}
+  try{ if(window.storage){ const r = await window.storage.get(KEY, false); if(r) return JSON.parse(r.value); } }catch(e){}
+  return null;
+}
+
+function fmtDateLocalInput(d){
+  const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function showSetup(){
+  $('#setup').classList.remove('hidden');
+  $('#dash').classList.add('hidden');
+  $('#editBtn').classList.add('hidden');
+  $('#quit').value = profile ? fmtDateLocalInput(new Date(profile.quit)) : fmtDateLocalInput(new Date());
+  if(profile){
+    $('#perday').value = profile.perday;
+    $('#perpack').value = profile.perpack;
+    $('#price').value = profile.price;
+    $('#why').value = profile.why || '';
+  }
+  if(timer) clearInterval(timer);
+  if(msgTimer) clearInterval(msgTimer);
+}
+
+function showDash(){
+  $('#setup').classList.add('hidden');
+  $('#dash').classList.remove('hidden');
+  $('#editBtn').classList.remove('hidden');
+  buildMiles();
+  renderCravings();
+  if(profile.why){ $('#whyText').textContent = '“' + profile.why + '”'; $('#whyCard').classList.remove('hidden'); }
+  else { $('#whyCard').classList.add('hidden'); }
+  tick();
+  timer = setInterval(tick, 1000);
+  rotateMsg();
+  msgTimer = setInterval(rotateMsg, 8000);
+}
+
+function renderCravings(){
+  const list = (profile.cravings || []);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const todayCount = list.filter(t => new Date(t) >= today).length;
+  $('#ctoday').textContent = todayCount;
+  $('#ctotal').textContent = list.length;
+  if(list.length){
+    const last = new Date(list[list.length-1]);
+    $('#clast').textContent = 'Último: ' + last.toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    $('#cundo').classList.remove('hidden');
+  } else {
+    $('#clast').textContent = 'Aún sin registrar. Cuando aguantes uno, márcalo aquí.';
+    $('#cundo').classList.add('hidden');
+  }
+}
+
+function buildMiles(){
+  $('#miles').innerHTML = MILES.map((m,i)=>`
+    <div class="mile" id="m${i}">
+      <div class="head">
+        <span class="badge" id="b${i}">${i+1}</span>
+        <span class="when">${m[1]}${m[3] ? '<span class="tag">primeros días</span>' : ''}</span>
+        <span class="pct" id="p${i}">0%</span>
+      </div>
+      <div class="desc">${m[2]}</div>
+      <div class="bar"><i id="f${i}" style="width:0%"></i></div>
+    </div>`).join('');
+}
+
+function rotateMsg(){
+  const el = $('#motiv');
+  el.style.opacity = 0;
+  setTimeout(()=>{ el.textContent = MSGS[msgIdx % MSGS.length]; el.style.opacity = 1; msgIdx++; }, 300);
+}
+
+function nf(n, dec=0){ return n.toLocaleString('es-ES',{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
+
+function tick(){
+  const now = Date.now();
+  const start = new Date(profile.quit).getTime();
+  let s = Math.max(0,(now - start)/1000);
+
+  // reloj
+  const d = Math.floor(s/86400);
+  const h = Math.floor((s%86400)/3600);
+  const m = Math.floor((s%3600)/60);
+  const sec = Math.floor(s%60);
+  const cell = (v,l)=>`<div class="unit"><b>${String(v).padStart(2,'0')}</b><span>${l}</span></div>`;
+  $('#clock').innerHTML =
+    cell(d,'días') + '<div class="sep">·</div>' +
+    cell(h,'horas') + '<div class="sep">·</div>' +
+    cell(m,'min') + '<div class="sep">·</div>' +
+    cell(sec,'seg');
+
+  // stats
+  const cigsAvoided = (profile.perday/86400) * s;
+  const money = (cigsAvoided/profile.perpack) * profile.price;
+  const lifeMin = cigsAvoided * 11; // ~11 min por cigarrillo (estimación común)
+  $('#cigs').textContent  = nf(Math.floor(cigsAvoided));
+  $('#money').textContent = nf(money,2) + ' €';
+  $('#life').textContent  = fmtLife(lifeMin);
+
+  // hitos
+  let done = 0, nextIdx = -1;
+  MILES.forEach((mi,i)=>{
+    const pct = Math.min(100, (s/mi[0])*100);
+    $('#f'+i).style.width = pct.toFixed(1)+'%';
+    $('#p'+i).textContent = pct>=100 ? '✓' : Math.floor(pct)+'%';
+    const card = $('#m'+i), badge = $('#b'+i);
+    if(pct>=100){ card.classList.add('done'); badge.textContent='✓'; done++; }
+    else{ card.classList.remove('done'); badge.textContent=(i+1); if(nextIdx<0) nextIdx=i; }
+  });
+  $('#mcount').textContent = done + ' de ' + MILES.length + ' alcanzados';
+
+  // próximo hito + cuenta atrás
+  if(nextIdx >= 0){
+    const nm = MILES[nextIdx];
+    const prev = nextIdx > 0 ? MILES[nextIdx-1][0] : 0;
+    const remain = Math.max(0, nm[0] - s);
+    const seg = Math.min(100, ((s - prev)/(nm[0] - prev))*100);
+    $('#nwhen').innerHTML = nm[1] + (nm[3] ? '<span class="tag">primeros días</span>' : '');
+    $('#ndesc').textContent = nm[2];
+    $('#ncount').innerHTML = 'En <b>' + fmtCountdown(remain) + '</b>';
+    $('#nfill').style.width = seg.toFixed(1) + '%';
+  } else {
+    $('#nwhen').textContent = '¡Todos los hitos alcanzados!';
+    $('#ndesc').textContent = 'Has recorrido entero el camino de vuelta al aire limpio. Increíble.';
+    $('#ncount').textContent = '';
+    $('#nfill').style.width = '100%';
+  }
+
+  // día de la libertad de la nicotina
+  const freeSec = NICOTINE_FREE_DAYS * 86400;
+  const freeRemain = freeSec - s;
+  const freePct = Math.min(100, (s/freeSec)*100);
+  const fday = new Date(start + freeSec*1000);
+  const fdateStr = fday.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
+  $('#ffill').style.width = freePct.toFixed(1)+'%';
+  if(freeRemain > 0){
+    $('#freedom').classList.remove('reached');
+    $('#ftitle').textContent = 'Cuerpo libre de nicotina';
+    $('#fdate').textContent = fdateStr;
+    $('#fcount').innerHTML = 'Te faltan <b>' + fmtCountdown(freeRemain) + '</b>';
+    $('#fnote').textContent = 'Ese día tu dependencia física de la nicotina debería estar superada. A partir de ahí, lo que quede son ganas por costumbre, no por química: y eso también se vence. La nicotina, de hecho, ya sale de tu cuerpo a las 72 horas.';
+  } else {
+    $('#freedom').classList.add('reached');
+    $('#ftitle').textContent = '✓ ¡Ya no dependes de la nicotina!';
+    $('#fdate').textContent = '';
+    $('#fcount').innerHTML = 'Conseguido el <b>' + fdateStr + '</b>';
+    $('#fnote').textContent = 'Tu cuerpo ha superado la dependencia física de la nicotina. Lo que sientas a partir de ahora es hábito, y cada día pesa menos.';
+  }
+
+  // limpieza de los pulmones (curva de recuperación de los cilios; ~año para casi completa)
+  const lungPct = 100 * (1 - Math.exp(-(s/86400) / 120));
+  const C = 2 * Math.PI * 52;
+  const arc = $('#lungArc');
+  arc.style.strokeDasharray = C.toFixed(2);
+  arc.style.strokeDashoffset = (C * (1 - lungPct/100)).toFixed(2);
+  $('#lungPct').textContent = (lungPct < 10 ? lungPct.toFixed(2) : lungPct.toFixed(1)) + '%';
+  const li = lungInfo(lungPct);
+  $('#lungStage').textContent = li.h;
+  $('#lungDetail').textContent = li.d;
+}
+
+function fmtLife(min){
+  if(min < 60) return nf(Math.floor(min)) + ' min';
+  if(min < 1440) return nf(Math.floor(min/60)) + ' h';
+  return nf(Math.floor(min/1440)) + ' días';
+}
+
+function lungInfo(p){
+  if(p < 2)  return {h:'Los cilios despiertan', d:'En estas primeras horas tus pulmones empiezan a reactivar los cilios, esos pelillos que el humo tenía paralizados. Todavía hay alquitrán, pero ya arranca la maquinaria de limpieza.'};
+  if(p < 6)  return {h:'Empieza a salir la mucosidad', d:'Los bronquios se relajan y respiras con menos esfuerzo. Si toses un poco más estos días, es buena señal: tus pulmones están expulsando el moco y los restos acumulados.'};
+  if(p < 15) return {h:'Sube tu capacidad pulmonar', d:'La función pulmonar empieza a aumentar. Vas notando que te falta menos el aire al subir escaleras o caminar deprisa.'};
+  if(p < 30) return {h:'Los cilios se regeneran', d:'Los cilios crecen de nuevo y trabajan mejor barriendo el alquitrán hacia fuera. Baja la mucosidad y respiras cada vez más limpio.'};
+  if(p < 50) return {h:'Menos tos y menos ahogo', d:'La típica tos del fumador y la sensación de ahogo van cediendo. Tus pulmones se aclaran de dentro hacia fuera y empiezan a rendir más.'};
+  if(p < 70) return {h:'Defensas pulmonares al alza', d:'Con los cilios casi a pleno rendimiento, tus pulmones se limpian solos y te defienden mejor: notarás menos catarros e infecciones respiratorias.'};
+  if(p < 85) return {h:'Limpieza profunda', d:'Buena parte del alquitrán ya se ha eliminado. Respiras hondo con facilidad y tienes más energía y aguante físico.'};
+  if(p < 95) return {h:'Casi del todo limpios', d:'Tus pulmones están muy cerca de su mejor versión sin tabaco. La capacidad pulmonar y el oxígeno en sangre rinden casi como los de quien nunca ha fumado.'};
+  return {h:'Pulmones recuperados', d:'Tus pulmones están prácticamente limpios y funcionando a tope. Seguir sin fumar reduce, año tras año, el riesgo de enfermedades respiratorias y de cáncer de pulmón.'};
+}
+
+function fmtCountdown(sec){
+  sec = Math.floor(sec);
+  const d = Math.floor(sec/86400);
+  const h = Math.floor((sec%86400)/3600);
+  const m = Math.floor((sec%3600)/60);
+  const s = sec%60;
+  const p = n => String(n).padStart(2,'0');
+  if(d > 0) return d + 'd ' + p(h) + 'h ' + p(m) + 'm';
+  if(h > 0) return p(h) + 'h ' + p(m) + 'm ' + p(s) + 's';
+  return p(m) + 'm ' + p(s) + 's';
+}
+
+// ---- eventos ----
+$('#startBtn').addEventListener('click', async ()=>{
+  const q = $('#quit').value;
+  if(!q){ $('#quit').focus(); return; }
+  profile = {
+    quit: new Date(q).toISOString(),
+    perday: Math.max(1, +$('#perday').value || 20),
+    perpack: Math.max(1, +$('#perpack').value || 20),
+    price: Math.max(0, +$('#price').value || 0),
+    why: ($('#why').value || '').trim(),
+    cravings: (profile && profile.cravings) ? profile.cravings : [],
+  };
+  await save(profile);
+  showDash();
+});
+
+$('#editBtn').addEventListener('click', ()=>{
+  // mini-menú: editar o reiniciar
+  if(confirm('¿Quieres reiniciar el contador desde ahora?\n\nAceptar = reiniciar a este momento.\nCancelar = solo editar tus datos.')){
+    profile.quit = new Date().toISOString();
+    save(profile);
+    showDash();
+  } else {
+    showSetup();
+  }
+});
+
+$('#cbtn').addEventListener('click', ()=>{
+  if(!profile.cravings) profile.cravings = [];
+  profile.cravings.push(new Date().toISOString());
+  save(profile);
+  renderCravings();
+  const btn = $('#cbtn');
+  btn.classList.remove('flash'); void btn.offsetWidth; btn.classList.add('flash');
+  const wins = ['¡Bien! Una ola que pasó sin tumbarte.','Eso es. Cada antojo que resistes te hace más fuerte.','Victoria. La próxima costará un poco menos.','Aguantaste. Tu yo de mañana te lo agradece.'];
+  const el = $('#motiv');
+  el.style.opacity = 0;
+  setTimeout(()=>{ el.textContent = wins[Math.floor(Math.random()*wins.length)]; el.style.opacity = 1; }, 250);
+});
+
+$('#cundo').addEventListener('click', ()=>{
+  if(profile.cravings && profile.cravings.length){
+    profile.cravings.pop();
+    save(profile);
+    renderCravings();
+  }
+});
+
+// ---- respiración guiada (box breathing 4-4-4-4) ----
+let bxTimer = null, bxCount = null, bxIdx = 0;
+const BX_PHASES = [
+  {label:'Inhala', sub:'por la nariz, llenando la barriga', scale:1.0, dur:4},
+  {label:'Mantén', sub:'sostén el aire, sin tensión',       scale:1.0, dur:4},
+  {label:'Exhala', sub:'despacio por la boca',              scale:0.55, dur:4},
+  {label:'Mantén', sub:'vacío, en calma',                   scale:0.55, dur:4},
+];
+
+function runPhase(){
+  const p = BX_PHASES[bxIdx % BX_PHASES.length];
+  const c = $('#bxCircle');
+  c.style.transitionDuration = p.dur + 's';
+  c.style.transform = 'scale(' + p.scale + ')';
+  $('#bxPhase').textContent = p.label;
+  $('#bxSub').textContent = p.sub;
+  let n = p.dur; c.textContent = n;
+  clearInterval(bxCount);
+  bxCount = setInterval(()=>{ n--; c.textContent = n>0 ? n : ''; if(n<=0) clearInterval(bxCount); }, 1000);
+  bxIdx++;
+  bxTimer = setTimeout(runPhase, p.dur*1000);
+}
+function openBreath(){
+  bxIdx = 0;
+  clearTimeout(bxTimer); clearInterval(bxCount);
+  $('#bx').classList.add('on');
+  $('#bxPhase').textContent = 'Prepárate…';
+  $('#bxSub').textContent = 'Sigue el círculo. Deja que el antojo pase.';
+  const c = $('#bxCircle'); c.style.transitionDuration='1s'; c.style.transform='scale(.55)'; c.textContent='';
+  bxTimer = setTimeout(runPhase, 1500);
+}
+function closeBreath(){ clearTimeout(bxTimer); clearInterval(bxCount); $('#bx').classList.remove('on'); }
+
+$('#breatheBtn').addEventListener('click', openBreath);
+$('#bxClose').addEventListener('click', closeBreath);
+
+// ---- arranque ----
+(async ()=>{
+  profile = await loadStore();
+  if(profile && !profile.cravings) profile.cravings = [];
+  if(profile){ showDash(); } else { showSetup(); }
+})();
+</script>
